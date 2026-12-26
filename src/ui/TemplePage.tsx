@@ -4,7 +4,7 @@ import { festivalWhenText, type FestivalDef } from '../content/festivals';
 import { pinCategory, type PeethaList, type Temple } from '../content/schema';
 import { calendarTerms, loc, t } from '../i18n';
 import { addToPlanner, inPlanner, removeFromPlanner } from '../planner';
-import { navigate, routeHash } from '../router';
+import { navigate, route, routeHash } from '../router';
 import { lang } from '../state';
 import { Darshan } from './Darshan';
 import { hasCreditedPhotos, PhotoGallery, type PhotoCredits } from './PhotoGallery';
@@ -56,11 +56,31 @@ export function TemplePage({
     const opener = document.activeElement;
     heading.current?.focus();
     return () => {
-      const back =
-        opener instanceof HTMLElement && opener.isConnected && opener !== document.body
+      // Wait until the next view has replaced this page, then focus that view.
+      requestAnimationFrame(() => {
+        const dest = route.value;
+        if (dest.kind === 'temple') {
+          document.getElementById('temple-title')?.focus();
+          return;
+        }
+        if (dest.kind !== 'map') {
+          const pageHeading = document.querySelector<HTMLElement>('.page h2');
+          if (pageHeading) {
+            pageHeading.tabIndex = -1;
+            pageHeading.focus();
+            return;
+          }
+        }
+        const openerOk =
+          opener instanceof HTMLElement &&
+          opener.isConnected &&
+          opener !== document.body &&
+          !opener.closest('.map-pane[hidden]');
+        const back = openerOk
           ? opener
-          : document.querySelector<HTMLElement>('#map canvas') ?? document.getElementById('main');
-      back?.focus();
+          : document.querySelector<HTMLElement>('.map-pane:not([hidden]) canvas') ?? document.getElementById('main');
+        back?.focus();
+      });
     };
   }, [temple.id]);
 

@@ -9,7 +9,7 @@ export function BrowseView({ temples }: { temples: Temple[] }) {
   return (
     <div class="page">
       <header class="page__head">
-        <h2>{t('browse.title')}</h2>
+        <h2 tabIndex={-1}>{t('browse.title')}</h2>
         <p>{t('browse.intro')}</p>
         <p>
           <a class="button" href={routeHash({ kind: 'regions' })}>

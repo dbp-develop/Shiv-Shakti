@@ -6,6 +6,7 @@ import { loadFestivals } from '../../../src/content/festivals';
 import type { Temple } from '../../../src/content/schema';
 import { t } from '../../../src/i18n';
 import { clearPlanner, planner, reloadPlanner } from '../../../src/planner';
+import { route } from '../../../src/router';
 import { setLang } from '../../../src/state';
 import { TemplePage } from '../../../src/ui/TemplePage';
 
@@ -128,7 +129,7 @@ describe('TemplePage', () => {
     clearPlanner();
   });
 
-  it('moves focus to the heading and restores it when the page closes', () => {
+  it('moves focus to the heading and restores it when the page closes', async () => {
     const opener = document.createElement('button');
     document.body.append(opener);
     opener.focus();
@@ -138,8 +139,24 @@ describe('TemplePage', () => {
     fireEvent.keyDown(screen.getByRole('article'), { key: 'Escape' });
     fireEvent.click(screen.getByRole('button', { name: t('temple.back') }));
     expect(onBack).toHaveBeenCalledTimes(2);
+    route.value = { kind: 'map' };
     unmount();
-    expect(document.activeElement).toBe(opener);
+    await vi.waitFor(() => expect(document.activeElement).toBe(opener));
     opener.remove();
+  });
+
+  it('moves focus to the next page heading when leaving for browse', async () => {
+    const page = document.createElement('div');
+    page.className = 'page';
+    const title = document.createElement('h2');
+    title.textContent = 'Browse shrines';
+    page.append(title);
+    document.body.append(page);
+    const { unmount } = show(kedar());
+    route.value = { kind: 'browse' };
+    unmount();
+    await vi.waitFor(() => expect(document.activeElement).toBe(title));
+    page.remove();
+    route.value = { kind: 'map' };
   });
 });

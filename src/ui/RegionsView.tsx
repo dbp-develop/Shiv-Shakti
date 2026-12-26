@@ -9,7 +9,7 @@ export function RegionsView({ temples }: { temples: Temple[] }) {
   return (
     <div class="page">
       <header class="page__head">
-        <h2>{t('regions.title')}</h2>
+        <h2 tabIndex={-1}>{t('regions.title')}</h2>
         <p>{t('regions.intro')}</p>
       </header>
       <ul class="region-grid">
@@ -52,7 +52,7 @@ export function RegionView({
         <p>
           <a href={routeHash({ kind: 'regions' })}>{t('regions.back')}</a>
         </p>
-        <h2>{t('regions.pageTitle', { region })}</h2>
+        <h2 tabIndex={-1}>{t('regions.pageTitle', { region })}</h2>
         <p>{shrineCount(list.length, 'regions.countOne', 'regions.count', t)}</p>
         <p>
           <button type="button" class="button button--primary" onClick={onShowMap}>

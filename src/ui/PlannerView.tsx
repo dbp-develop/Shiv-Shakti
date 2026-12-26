@@ -13,7 +13,7 @@ export function PlannerView({ temples }: { temples: Temple[] }) {
   return (
     <div class="page">
       <header class="page__head">
-        <h2>{t('planner.title')}</h2>
+        <h2 tabIndex={-1}>{t('planner.title')}</h2>
         <p>{t('planner.intro')}</p>
         {items.length > 0 && <p>{items.length === 1 ? t('planner.countOne') : t('planner.count', { n: items.length })}</p>}
       </header>
