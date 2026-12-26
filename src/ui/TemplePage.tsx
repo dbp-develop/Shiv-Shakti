@@ -53,7 +53,15 @@ export function TemplePage({
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
+    const opener = document.activeElement;
     heading.current?.focus();
+    return () => {
+      const back =
+        opener instanceof HTMLElement && opener.isConnected && opener !== document.body
+          ? opener
+          : document.querySelector<HTMLElement>('#map canvas') ?? document.getElementById('main');
+      back?.focus();
+    };
   }, [temple.id]);
 
   const name = loc(temple.name);

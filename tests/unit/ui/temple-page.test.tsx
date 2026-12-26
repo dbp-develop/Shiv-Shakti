@@ -128,12 +128,18 @@ describe('TemplePage', () => {
     clearPlanner();
   });
 
-  it('moves focus to the heading and returns with Escape or the back button', () => {
+  it('moves focus to the heading and restores it when the page closes', () => {
+    const opener = document.createElement('button');
+    document.body.append(opener);
+    opener.focus();
     const onBack = vi.fn();
-    show(kedar(), onBack);
+    const { unmount } = show(kedar(), onBack);
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Kedarnath' }));
     fireEvent.keyDown(screen.getByRole('article'), { key: 'Escape' });
     fireEvent.click(screen.getByRole('button', { name: t('temple.back') }));
     expect(onBack).toHaveBeenCalledTimes(2);
+    unmount();
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
   });
 });

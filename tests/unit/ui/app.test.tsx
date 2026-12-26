@@ -36,7 +36,7 @@ const ctl = vi.hoisted(() => {
     onRiver: vi.fn((cb: (id: string) => void) => void (handlers.river = cb)),
     onStyleReady: vi.fn(),
     onTerrainFail: vi.fn((cb: () => void) => void (handlers.terrain = cb)),
-    map: { easeTo: vi.fn() },
+    map: { easeTo: vi.fn(), fitBounds: vi.fn() },
     destroy: vi.fn(),
   };
   return { c, handlers, createMap: vi.fn() };
@@ -90,12 +90,15 @@ describe('App shell', () => {
 
   it('still renders the header when the temple content fails to load', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
+    localStorage.setItem('planner', JSON.stringify(['kedarnath']));
+    reloadPlanner();
     const bad = vi.fn(() => {
       throw new Error('bad temples');
     });
     vi.mocked(loadTemples).mockImplementationOnce(bad);
     const { container } = render(<App />);
     expect(container.querySelector('h1')).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem('planner') ?? '[]')).toEqual(['kedarnath']);
   });
 
   it('shows the not-found notice and keeps the map for an unknown temple id', async () => {
@@ -295,6 +298,47 @@ describe('App shell', () => {
     fireEvent.keyDown(box, { key: 'Escape' });
     expect(screen.queryByRole('listbox')).toBeNull();
     expect(box.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('shows a temple on the map once, then leaves later map visits alone', async () => {
+    filters.value = { categories: new Set(['peetha']), region: 'Assam' };
+    location.hash = '#/kedarnath';
+    route.value = { kind: 'temple', id: 'kedarnath' };
+    render(<App />);
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: t('temple.viewOnMap') }));
+    await waitFor(() => expect(ctl.c.select).toHaveBeenCalledWith('kedarnath', { at: { lat: 30.7352, lng: 79.0669 } }));
+    expect(filters.value.region).toBeUndefined();
+    expect([...filters.value.categories].sort()).toEqual(['jyotirlinga', 'maha-peetha', 'peetha']);
+    ctl.c.select.mockClear();
+    location.hash = '#/browse';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    await waitFor(() => expect(screen.getByRole('heading', { name: t('browse.title') })).toBeTruthy());
+    location.hash = '#/';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    await waitFor(() => expect(route.value).toEqual({ kind: 'map' }));
+    expect(ctl.c.select).not.toHaveBeenCalled();
+    filters.value = { categories: new Set(['jyotirlinga', 'maha-peetha', 'peetha']) };
+  });
+
+  it('fits the map to a region and drops a previous temple focus', async () => {
+    render(<App />);
+    await ready();
+    ctl.handlers.select!('kedarnath');
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Kedarnath' })).toBeTruthy());
+    location.hash = '#/region/Uttarakhand';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    fireEvent.click(await screen.findByRole('button', { name: t('regions.showOnMap') }));
+    await waitFor(() => expect(ctl.c.map.fitBounds).toHaveBeenCalled());
+    expect(filters.value.region).toBe('Uttarakhand');
+    ctl.c.select.mockClear();
+    location.hash = '#/browse';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    location.hash = '#/';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    await waitFor(() => expect(route.value).toEqual({ kind: 'map' }));
+    expect(ctl.c.select).not.toHaveBeenCalled();
+    filters.value = { categories: new Set(['jyotirlinga', 'maha-peetha', 'peetha']) };
   });
 
   it('filters feed the map', async () => {

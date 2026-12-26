@@ -60,9 +60,10 @@ export function clearPlanner(): void {
   commit([]);
 }
 
-/** Drop ids that no longer match a loaded temple, without inventing replacements. */
+/** Drop ids that no longer match a loaded temple. An empty catalogue means content failed to load, so leave the saved plan alone. */
 export function prunePlanner(known: Iterable<string>): void {
   const set = new Set(known);
+  if (set.size === 0) return;
   const next = planner.value.filter((id) => set.has(id));
   if (next.length !== planner.value.length) commit(next);
 }

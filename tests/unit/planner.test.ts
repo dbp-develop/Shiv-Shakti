@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
-import { addToPlanner, clearPlanner, movePlanner, planner, reloadPlanner, removeFromPlanner } from '../../src/planner';
+import { addToPlanner, clearPlanner, movePlanner, planner, prunePlanner, reloadPlanner, removeFromPlanner } from '../../src/planner';
 
 beforeEach(() => {
   localStorage.clear();
@@ -21,5 +21,13 @@ describe('visit planner', () => {
     expect(planner.value).toEqual(['kedarnath']);
     clearPlanner();
     expect(planner.value).toEqual([]);
+  });
+
+  it('does not erase the saved plan when no temples loaded', () => {
+    addToPlanner('kedarnath');
+    prunePlanner([]);
+    expect(planner.value).toEqual(['kedarnath']);
+    reloadPlanner();
+    expect(planner.value).toEqual(['kedarnath']);
   });
 });

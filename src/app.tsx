@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { templesInRegion } from './content/browse';
 import { loadFestivals } from './content/festivals';
-import { applyFilters } from './content/filters';
+import { applyFilters, type Filters } from './content/filters';
 import { nearestTemples } from './content/geo';
 import { getTemple, loadTemples } from './content/load';
 import { loadSaraswati } from './content/saraswati';
@@ -23,6 +24,7 @@ import { RiverCard } from './ui/RiverCard';
 import { TemplePage } from './ui/TemplePage';
 
 const GEO_TIMEOUT_MS = 10_000;
+const ALL_CATEGORIES: Filters = { categories: new Set(['jyotirlinga', 'maha-peetha', 'peetha']) };
 
 function getPosition(onOk: (p: { lat: number; lng: number }) => void, onDenied: () => void): void {
   const geo = typeof navigator === 'undefined' ? undefined : navigator.geolocation;
@@ -122,16 +124,32 @@ export function App() {
   const routeId = r.kind === 'temple' ? r.id : null;
   const temple = useMemo(() => (routeId ? safely(() => getTemple(routeId), undefined) : undefined), [routeId]);
   const known = !!temple;
-  const focusId = focusTempleId.value;
-  const focusTemple = useMemo(() => (focusId ? safely(() => getTemple(focusId), undefined) : undefined), [focusId]);
+  const pendingMap = useRef<{ kind: 'temple'; id: string } | { kind: 'region'; region: string } | null>(null);
 
   useEffect(() => {
     if (!ctl || !onMap) return;
     ctl.map?.resize?.();
-    const target = focusTemple;
-    if (!target) return ctl.select(null);
-    ctl.select(target.id, { at: { lat: target.location.lat, lng: target.location.lng } });
-  }, [ctl, onMap, focusTemple]);
+    const pending = pendingMap.current;
+    if (!pending) return;
+    pendingMap.current = null;
+    focusTempleId.value = null;
+    if (pending.kind === 'temple') {
+      const target = safely(() => getTemple(pending.id), undefined);
+      if (target) ctl.select(target.id, { at: { lat: target.location.lat, lng: target.location.lng } });
+      return;
+    }
+    const pins = templesInRegion(temples, pending.region);
+    if (pins.length === 0 || !ctl.map?.fitBounds) return;
+    const lngs = pins.map((x) => x.location.lng);
+    const lats = pins.map((x) => x.location.lat);
+    ctl.map.fitBounds(
+      [
+        [Math.min(...lngs), Math.min(...lats)],
+        [Math.max(...lngs), Math.max(...lats)],
+      ],
+      { padding: 48, maxZoom: 8, duration: reducedMotion.value ? 0 : 800 },
+    );
+  }, [ctl, onMap, temples]);
 
   const closeRiver = () => {
     setRiver(null);
@@ -140,12 +158,20 @@ export function App() {
   };
   const pick = (id: string) => {
     setNearby(null);
+    pendingMap.current = { kind: 'temple', id };
     focusTempleId.value = id;
     navigate({ kind: 'temple', id });
   };
   const showOnMap = (id?: string, region?: string) => {
-    if (region) filters.value = { ...filters.value, region };
-    if (id) focusTempleId.value = id;
+    if (region) {
+      filters.value = { ...ALL_CATEGORIES, region };
+      pendingMap.current = { kind: 'region', region };
+      focusTempleId.value = null;
+    } else if (id) {
+      filters.value = { ...ALL_CATEGORIES };
+      pendingMap.current = { kind: 'temple', id };
+      focusTempleId.value = id;
+    }
     navigate({ kind: 'map' });
   };
 
@@ -168,6 +194,8 @@ export function App() {
             ? undefined
             : getPosition(
                 (p) => {
+                  pendingMap.current = null;
+                  focusTempleId.value = null;
                   navigate({ kind: 'map' });
                   setNearby(nearestTemples(temples, p, 5));
                 },
