@@ -37,7 +37,7 @@ export interface MapInit {
   onSkip?: () => void;
 }
 
-const HOME = { center: [80, 23] as [number, number], zoom: 4, pitch: DEFAULT_PITCH, bearing: 0 };
+const HOME = { center: [80, 23] as [number, number], zoom: 4, pitch: 0, bearing: 0 };
 const MAX_BOUNDS: [[number, number], [number, number]] = [[55, 0], [105, 40]];
 /** MapLibre's own width limit for compact attribution. */
 const NARROW_PX = 640;
@@ -59,7 +59,7 @@ export async function createMap(el: HTMLElement, init: MapInit): Promise<MapCont
 
   let theme = init.theme;
   let lang = init.lang;
-  let is3D = true;
+  let is3D = false;
   let reduced = init.reducedMotion;
   let terrainFailed = false;
   const styleHooks: Array<(map: MlMap, t: Theme) => void> = [];

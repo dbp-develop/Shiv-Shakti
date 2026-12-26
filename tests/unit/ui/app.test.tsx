@@ -60,7 +60,7 @@ beforeEach(() => {
   location.hash = '';
   route.value = { kind: 'map' };
   notice.value = null;
-  is3D.value = true;
+  is3D.value = false;
   setLang('en');
   setTheme('dark');
   focusTempleId.value = null;
@@ -169,9 +169,9 @@ describe('App shell', () => {
   it('toggles 2D/3D and resets the view', async () => {
     render(<App />);
     await ready();
-    fireEvent.click(screen.getByRole('button', { name: t('map.to2D') }));
-    expect(ctl.c.set3D).toHaveBeenLastCalledWith(false);
-    expect(is3D.value).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: t('map.to3D') }));
+    expect(ctl.c.set3D).toHaveBeenLastCalledWith(true);
+    expect(is3D.value).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: `${t('map.resetShort')}: ${t('map.reset')}` }));
     expect(ctl.c.resetView).toHaveBeenCalled();
   });
