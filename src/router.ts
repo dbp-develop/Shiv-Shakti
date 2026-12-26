@@ -1,6 +1,14 @@
 import { signal } from '@preact/signals';
 
-export type Route = { kind: 'map' } | { kind: 'temple'; id: string };
+export type Route =
+  | { kind: 'map' }
+  | { kind: 'browse' }
+  | { kind: 'regions' }
+  | { kind: 'region'; id: string }
+  | { kind: 'planner' }
+  | { kind: 'temple'; id: string };
+
+const RESERVED = new Set(['browse', 'regions', 'region', 'planner']);
 
 function safeDecode(s: string): string {
   try {
@@ -11,12 +19,34 @@ function safeDecode(s: string): string {
 }
 
 export function parseRoute(hash: string): Route {
-  const id = safeDecode(hash.replace(/^#\/?/, '').replace(/\/+$/, ''));
-  return id ? { kind: 'temple', id } : { kind: 'map' };
+  const raw = hash.replace(/^#\/?/, '').replace(/\/+$/, '');
+  if (!raw) return { kind: 'map' };
+  const parts = raw.split('/').filter(Boolean);
+  const head = safeDecode(parts[0] ?? '');
+  if (head === 'browse' && parts.length === 1) return { kind: 'browse' };
+  if (head === 'regions' && parts.length === 1) return { kind: 'regions' };
+  if (head === 'planner' && parts.length === 1) return { kind: 'planner' };
+  if (head === 'region' && parts[1]) return { kind: 'region', id: safeDecode(parts.slice(1).join('/')) };
+  // Temple ids stay `#/<id>` so existing deep links keep working.
+  if (!RESERVED.has(head) || parts.length > 1) return { kind: 'temple', id: safeDecode(raw) };
+  return { kind: 'temple', id: head };
 }
 
 export function routeHash(r: Route): string {
-  return r.kind === 'temple' ? `#/${encodeURIComponent(r.id)}` : '#/';
+  switch (r.kind) {
+    case 'map':
+      return '#/';
+    case 'browse':
+      return '#/browse';
+    case 'regions':
+      return '#/regions';
+    case 'planner':
+      return '#/planner';
+    case 'region':
+      return `#/region/${encodeURIComponent(r.id)}`;
+    case 'temple':
+      return `#/${encodeURIComponent(r.id)}`;
+  }
 }
 
 const current = (): string => (typeof location === 'undefined' ? '' : location.hash);

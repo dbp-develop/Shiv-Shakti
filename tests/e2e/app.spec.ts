@@ -28,7 +28,7 @@ test('the map renders and the marker list opens Mahakaleshwar', async ({ page })
   await page.goto('./');
   await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible();
   await openFromMarkerList(page, /^Mahakaleshwar \(Ujjain\), Jyotirlinga$/);
-  await expect(page.locator('#temple-sheet-title')).toHaveText(/Mahakaleshwar/);
+  await expect(page.locator('#temple-title')).toHaveText(/Mahakaleshwar/);
   await expect(page).toHaveURL(/#\/mahakaleshwar$/);
 });
 
@@ -55,14 +55,30 @@ test('the theme toggle switches theme and survives a reload', async ({ page }) =
 
 test('a temple deep link opens its sheet', async ({ page }) => {
   await page.goto('./#/kedarnath');
-  await expect(page.locator('#temple-sheet-title')).toHaveText(/Kedarnath/);
+  await expect(page.locator('#temple-title')).toHaveText(/Kedarnath/);
+});
+
+test('browse, a region page, and the visit planner work', async ({ page }) => {
+  await page.goto('./#/browse');
+  await expect(page.getByRole('heading', { name: 'Browse shrines' })).toBeVisible();
+  await page.getByRole('link', { name: 'Browse by region' }).click();
+  await expect(page.getByRole('heading', { name: 'Regions' })).toBeVisible();
+  await page.getByRole('link', { name: /Uttarakhand/ }).click();
+  await expect(page.getByRole('heading', { name: 'Shrines in Uttarakhand' })).toBeVisible();
+  await page.goto('./#/kedarnath');
+  await page.getByRole('button', { name: 'Add to visit plan' }).click();
+  await page.goto('./#/planner');
+  await expect(page.getByRole('heading', { name: 'Visit plan' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Kedarnath' })).toBeVisible();
+  await page.getByRole('button', { name: 'Remove Kedarnath' }).click();
+  await expect(page.getByText('Your visit plan is empty.')).toBeVisible();
 });
 
 test('an unknown temple link shows the not-found notice and the map', async ({ page }) => {
   await page.goto('./#/xyz');
   await expect(page.getByRole('status')).toContainText('We could not find that temple.');
   await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible();
-  await expect(page.locator('#temple-sheet-title')).toHaveCount(0);
+  await expect(page.locator('#temple-title')).toHaveCount(0);
 });
 
 for (const l of ['ta', 'te'] as const) {
@@ -72,7 +88,7 @@ for (const l of ['ta', 'te'] as const) {
     // A hash-only navigation keeps the running page, so reload to pick up the stored language.
     await page.goto('./#/mahakaleshwar');
     await page.reload();
-    await expect(page.locator('#temple-sheet-title')).toBeVisible();
+    await expect(page.locator('#temple-title')).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', l);
     await expect(page.getByRole('banner')).toBeVisible();
     const width = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -88,7 +104,7 @@ for (const t of ['dark', 'light'] as const) {
     await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible();
     expect(await seriousViolations(page), 'map').toEqual([]);
     await page.goto('./#/kamakhya');
-    await expect(page.locator('#temple-sheet-title')).toBeVisible();
-    expect(await seriousViolations(page), 'sheet').toEqual([]);
+    await expect(page.locator('#temple-title')).toBeVisible();
+    expect(await seriousViolations(page), 'temple').toEqual([]);
   });
 }

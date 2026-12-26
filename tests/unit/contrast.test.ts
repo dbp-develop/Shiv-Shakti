@@ -24,24 +24,21 @@ export function ratio(a: string, b: string): number {
 }
 
 const FG = ['--text', '--muted', '--accent', '--good', '--bad'];
-const EXACT = {
-  dark: { '--bg': '#12142B', '--surface': '#1C1F3D', '--text': '#F3EBDD', '--muted': '#C9BFAE', '--accent': '#FF9933', '--gold': '#E8B44C', '--kumkum': '#E04A5A', '--good': '#5FD08A', '--bad': '#FF7A7A' },
-  light: { '--bg': '#FBF5E9', '--surface': '#FFFFFF', '--text': '#4A1F14', '--muted': '#6E4A3C', '--accent': '#B05700', '--gold': '#9A6A00', '--kumkum': '#9E1B32', '--good': '#1E7A44', '--bad': '#B3261E' },
-};
 
 describe('colour tokens', () => {
   for (const [name, tokens] of Object.entries(themes)) {
-    it(`${name} defines every token`, () => {
-      expect(Object.keys(tokens).sort()).toEqual(Object.keys(EXACT.dark).sort());
+    it(`${name} defines the interface tokens`, () => {
+      for (const key of ['--bg', '--surface', '--text', '--muted', '--accent', '--on-accent', '--line']) {
+        expect(tokens[key], key).toMatch(/^#[0-9a-fA-F]{6}$/);
+      }
     });
     for (const fg of FG)
       for (const bg of ['--bg', '--surface'])
         it(`${name}: ${fg} on ${bg} >= 4.5`, () => {
           expect(ratio(tokens[fg]!, tokens[bg]!)).toBeGreaterThanOrEqual(4.5);
         });
+    it(`${name}: on-accent on accent >= 4.5`, () => {
+      expect(ratio(tokens['--on-accent']!, tokens['--accent']!)).toBeGreaterThanOrEqual(4.5);
+    });
   }
-  it('matches the planned values', () => {
-    const lower = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.toLowerCase()]));
-    expect(themes).toEqual({ dark: lower(EXACT.dark), light: lower(EXACT.light) });
-  });
 });

@@ -7,7 +7,9 @@
   },
   "theme": {
     "toLight": "Switch to light theme",
-    "toDark": "Switch to dark theme"
+    "toDark": "Switch to dark theme",
+    "lightShort": "Light",
+    "darkShort": "Dark"
   },
   "notice": {
     "templeNotFound": "We could not find that temple.",
@@ -120,7 +122,9 @@
     "to2D": "Switch to 2D map",
     "to3D": "Switch to 3D map",
     "reset": "Reset map view",
-    "locate": "Centre map on my location"
+    "locate": "Centre map on my location",
+    "resetShort": "Reset",
+    "locateShort": "Locate"
   },
   "nearest": {
     "button": "Nearest temples",
@@ -149,5 +153,60 @@
     "peethaNirnaya51": "Peetha Nirnaya Tantra (51)",
     "ashtadasha18": "Ashtadasha Shakti Peetha Stotram (18)",
     "adi4": "Adi Shakti Peethas (4)"
+  },
+  "nav": {
+    "label": "Primary",
+    "map": "Map",
+    "browse": "Browse",
+    "regions": "Regions",
+    "planner": "Planner",
+    "skip": "Skip to content"
+  },
+  "browse": {
+    "title": "Browse shrines",
+    "intro": "Open a shrine page, add it to a visit plan, or jump to a region.",
+    "jyotirlingas": "Jyotirlingas",
+    "peethas51": "Shakti Peethas in the Peetha Nirnaya list",
+    "otherPeethas": "Other Shakti Peethas",
+    "count": "{n} shrines",
+    "regions": "Browse by region",
+    "open": "Open shrine page",
+    "countOne": "1 shrine"
+  },
+  "regions": {
+    "title": "Regions",
+    "intro": "Shrines grouped by the region recorded for each site.",
+    "count": "{n} shrines",
+    "showOnMap": "Show these shrines on the map",
+    "notFound": "We could not find that region.",
+    "back": "All regions",
+    "pageTitle": "Shrines in {region}",
+    "countOne": "1 shrine"
+  },
+  "temple": {
+    "back": "Back to the map",
+    "viewOnMap": "Show on the map",
+    "addPlan": "Add to visit plan",
+    "removePlan": "Remove from visit plan",
+    "inPlan": "In your visit plan",
+    "onThisPage": "On this page",
+    "regionLink": "More shrines in {region}"
+  },
+  "planner": {
+    "title": "Visit plan",
+    "intro": "A list saved in this browser. Reorder shrines in the order you want to visit them.",
+    "empty": "Your visit plan is empty. Add shrines from a temple page or a list.",
+    "remove": "Remove {name}",
+    "moveUp": "Move {name} up",
+    "moveDown": "Move {name} down",
+    "clear": "Clear visit plan",
+    "count": "{n} shrines",
+    "add": "Add {name} to visit plan",
+    "browse": "Browse shrines",
+    "stop": "Stop {n}",
+    "up": "Up",
+    "down": "Down",
+    "removeShort": "Remove",
+    "countOne": "1 shrine"
   }
 }

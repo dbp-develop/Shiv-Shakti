@@ -56,7 +56,7 @@ export function FilterBar({
         ))}
       </div>
       <label>
-        <span class="sr-label">{t('filters.region')}</span>
+        <span>{t('filters.region')}</span>
         <select
           value={filters.region ?? ''}
           onChange={(e) => onChange({ ...filters, region: (e.target as HTMLSelectElement).value || undefined })}
@@ -70,7 +70,7 @@ export function FilterBar({
         </select>
       </label>
       <label>
-        <span class="sr-label">{t('filters.month')}</span>
+        <span>{t('filters.month')}</span>
         <select
           value={filters.festivalMonth === undefined ? '' : String(filters.festivalMonth)}
           onChange={(e) => {

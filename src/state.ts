@@ -38,6 +38,8 @@ export const reducedMotion = signal<boolean>(motionQuery?.matches ?? false);
 export const is3D = signal<boolean>(true);
 export const notice = signal<string | null>(null);
 export const filters = signal<Filters>({ categories: new Set(['jyotirlinga', 'maha-peetha', 'peetha']) });
+/** Temple to centre on the map after “Show on the map”. Not a route, so a reload returns to the overview. */
+export const focusTempleId = signal<string | null>(null);
 
 motionQuery?.addEventListener?.('change', (e) => {
   reducedMotion.value = e.matches;
