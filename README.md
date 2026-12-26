@@ -1,6 +1,8 @@
 # Shiv-Shakti
 
-An interactive 3D map of the Shakti Peethas and Jyotirlingas. A static site built with Vite, TypeScript and Preact, deployed to GitHub Pages at https://dbp-develop.github.io/Shiv-Shakti/. No backend and no API keys.
+An interactive 3D map of the Shakti Peethas and Jyotirlingas, with grouped lists, region pages, temple pages, and a visit plan saved in the browser. A static site built with Vite, TypeScript and Preact, deployed to GitHub Pages at https://dbp-develop.github.io/Shiv-Shakti/. No backend and no API keys.
+
+The map is the home view (`#/`). Temple pages stay at `#/<temple-id>`. Browse, regions and the planner are `#/browse`, `#/regions`, `#/region/<region>` and `#/planner`.
 
 ## Scripts
 

@@ -36,7 +36,7 @@ const ctl = vi.hoisted(() => {
     onRiver: vi.fn((cb: (id: string) => void) => void (handlers.river = cb)),
     onStyleReady: vi.fn(),
     onTerrainFail: vi.fn((cb: () => void) => void (handlers.terrain = cb)),
-    map: { easeTo: vi.fn() },
+    map: { easeTo: vi.fn(), fitBounds: vi.fn() },
     destroy: vi.fn(),
   };
   return { c, handlers, createMap: vi.fn() };
@@ -48,7 +48,8 @@ import { loadTemples } from '../../../src/content/load';
 import { App } from '../../../src/app';
 import { buildMarkerList } from '../../../src/map/pins';
 import { route } from '../../../src/router';
-import { filters, notice } from '../../../src/state';
+import { filters, focusTempleId, notice } from '../../../src/state';
+import { reloadPlanner } from '../../../src/planner';
 import { setLang, setTheme, is3D } from '../../../src/state';
 import { t } from '../../../src/i18n';
 
@@ -59,9 +60,12 @@ beforeEach(() => {
   location.hash = '';
   route.value = { kind: 'map' };
   notice.value = null;
-  is3D.value = true;
+  is3D.value = false;
   setLang('en');
   setTheme('dark');
+  focusTempleId.value = null;
+  localStorage.clear();
+  reloadPlanner();
 });
 afterEach(() => {
   cleanup();
@@ -86,12 +90,15 @@ describe('App shell', () => {
 
   it('still renders the header when the temple content fails to load', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
+    localStorage.setItem('planner', JSON.stringify(['kedarnath']));
+    reloadPlanner();
     const bad = vi.fn(() => {
       throw new Error('bad temples');
     });
     vi.mocked(loadTemples).mockImplementationOnce(bad);
     const { container } = render(<App />);
     expect(container.querySelector('h1')).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem('planner') ?? '[]')).toEqual(['kedarnath']);
   });
 
   it('shows the not-found notice and keeps the map for an unknown temple id', async () => {
@@ -104,26 +111,25 @@ describe('App shell', () => {
     expect(ctl.c.select).not.toHaveBeenCalledWith('xyz', expect.anything());
   });
 
-  it('opens the sheet and flies to a temple hidden by the current filters', async () => {
+  it('opens a temple page for a deep link even when filters hide that temple', async () => {
     filters.value = { categories: new Set(['peetha']) };
     location.hash = '#/kedarnath';
     route.value = { kind: 'temple', id: 'kedarnath' };
     render(<App />);
     await ready();
-    expect(screen.getByRole('dialog', { name: 'Kedarnath' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Kedarnath' })).toBeTruthy();
     expect(screen.queryByText(t('notice.templeNotFound'))).toBeNull();
-    expect(ctl.c.select).toHaveBeenCalledWith('kedarnath', { at: { lat: 30.7352, lng: 79.0669 }, padding: expect.any(Object) });
     filters.value = { categories: new Set(['jyotirlinga', 'maha-peetha', 'peetha']) };
   });
 
-  it('closes the sheet with Escape by routing back to the map', async () => {
+  it('closes the temple page with Escape by routing back to the map', async () => {
     location.hash = '#/kedarnath';
     route.value = { kind: 'temple', id: 'kedarnath' };
     render(<App />);
     await ready();
-    fireEvent.keyDown(screen.getByRole('dialog', { name: 'Kedarnath' }), { key: 'Escape' });
+    fireEvent.keyDown(screen.getByRole('article'), { key: 'Escape' });
     expect(location.hash).toBe('#/');
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Kedarnath' })).toBeNull();
   });
 
   it('renders the ListView with all temples when createMap rejects', async () => {
@@ -163,10 +169,10 @@ describe('App shell', () => {
   it('toggles 2D/3D and resets the view', async () => {
     render(<App />);
     await ready();
-    fireEvent.click(screen.getByRole('button', { name: t('map.to2D') }));
-    expect(ctl.c.set3D).toHaveBeenLastCalledWith(false);
-    expect(is3D.value).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: t('map.reset') }));
+    fireEvent.click(screen.getByRole('button', { name: t('map.to3D') }));
+    expect(ctl.c.set3D).toHaveBeenLastCalledWith(true);
+    expect(is3D.value).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: `${t('map.resetShort')}: ${t('map.reset')}` }));
     expect(ctl.c.resetView).toHaveBeenCalled();
   });
 
@@ -189,7 +195,7 @@ describe('App shell', () => {
     fireEvent.click(screen.getByRole('button', { name: t('nearest.button') }));
     expect(await screen.findByText(t('notice.geoDenied'))).toBeTruthy();
     const nearest = screen.getByRole('button', { name: t('nearest.button') });
-    const locate = screen.getByRole('button', { name: t('map.locate') });
+    const locate = screen.getByRole('button', { name: `${t('map.locateShort')}: ${t('map.locate')}` });
     expect(nearest.getAttribute('aria-disabled')).toBe('true');
     expect(locate.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(nearest);
@@ -209,7 +215,7 @@ describe('App shell', () => {
     expect(await screen.findByText(t('notice.geoUnavailable'))).toBeTruthy();
     expect(screen.queryByText(t('notice.geoDenied'))).toBeNull();
     expect(screen.getByRole('button', { name: t('nearest.button') }).getAttribute('aria-disabled')).not.toBe('true');
-    expect(screen.getByRole('button', { name: t('map.locate') }).getAttribute('aria-disabled')).not.toBe('true');
+    expect(screen.getByRole('button', { name: `${t('map.locateShort')}: ${t('map.locate')}` }).getAttribute('aria-disabled')).not.toBe('true');
   });
 
   it('lists the nearest temples with distances and opens one', async () => {
@@ -229,7 +235,7 @@ describe('App shell', () => {
   it('opens the river card on a river tap, focuses it, and closes on Escape with focus restored', async () => {
     render(<App />);
     await ready();
-    const opener = screen.getByRole('button', { name: t('map.reset') });
+    const opener = screen.getByRole('button', { name: `${t('map.resetShort')}: ${t('map.reset')}` });
     opener.focus();
     ctl.handlers.river!('saraswati');
     const dlg = await screen.findByRole('dialog');
@@ -271,7 +277,7 @@ describe('App shell', () => {
     ctl.c.select.mockClear();
     location.hash = '#/kamakhya';
     window.dispatchEvent(new HashChangeEvent('hashchange'));
-    await waitFor(() => expect(ctl.c.select).toHaveBeenCalledWith('kamakhya', { at: expect.objectContaining({ lat: expect.any(Number), lng: expect.any(Number) }), padding: expect.any(Object) }));
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Kamakhya' })).toBeTruthy());
     expect(ctl.c.onSelect).toHaveBeenCalledTimes(1);
   });
 
@@ -292,6 +298,47 @@ describe('App shell', () => {
     fireEvent.keyDown(box, { key: 'Escape' });
     expect(screen.queryByRole('listbox')).toBeNull();
     expect(box.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('shows a temple on the map once, then leaves later map visits alone', async () => {
+    filters.value = { categories: new Set(['peetha']), region: 'Assam' };
+    location.hash = '#/kedarnath';
+    route.value = { kind: 'temple', id: 'kedarnath' };
+    render(<App />);
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: t('temple.viewOnMap') }));
+    await waitFor(() => expect(ctl.c.select).toHaveBeenCalledWith('kedarnath', { at: { lat: 30.7352, lng: 79.0669 } }));
+    expect(filters.value.region).toBeUndefined();
+    expect([...filters.value.categories].sort()).toEqual(['jyotirlinga', 'maha-peetha', 'peetha']);
+    ctl.c.select.mockClear();
+    location.hash = '#/browse';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    await waitFor(() => expect(screen.getByRole('heading', { name: t('browse.title') })).toBeTruthy());
+    location.hash = '#/';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    await waitFor(() => expect(route.value).toEqual({ kind: 'map' }));
+    expect(ctl.c.select).not.toHaveBeenCalled();
+    filters.value = { categories: new Set(['jyotirlinga', 'maha-peetha', 'peetha']) };
+  });
+
+  it('fits the map to a region and drops a previous temple focus', async () => {
+    render(<App />);
+    await ready();
+    ctl.handlers.select!('kedarnath');
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Kedarnath' })).toBeTruthy());
+    location.hash = '#/region/Uttarakhand';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    fireEvent.click(await screen.findByRole('button', { name: t('regions.showOnMap') }));
+    await waitFor(() => expect(ctl.c.map.fitBounds).toHaveBeenCalled());
+    expect(filters.value.region).toBe('Uttarakhand');
+    ctl.c.select.mockClear();
+    location.hash = '#/browse';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    location.hash = '#/';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    await waitFor(() => expect(route.value).toEqual({ kind: 'map' }));
+    expect(ctl.c.select).not.toHaveBeenCalled();
+    filters.value = { categories: new Set(['jyotirlinga', 'maha-peetha', 'peetha']) };
   });
 
   it('filters feed the map', async () => {

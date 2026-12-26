@@ -24,17 +24,17 @@ export function MapTools({
       >
         {is3D.value ? '2D' : '3D'}
       </button>
-      <button type="button" aria-label={t('map.reset')} onClick={() => ctl?.resetView()}>
-        ⟲
+      <button type="button" aria-label={`${t('map.resetShort')}: ${t('map.reset')}`} onClick={() => ctl?.resetView()}>
+        {t('map.resetShort')}
       </button>
       <button
         type="button"
-        aria-label={t('map.locate')}
+        aria-label={`${t('map.locateShort')}: ${t('map.locate')}`}
         aria-disabled={geoBlocked}
         title={geoBlocked ? t('notice.geoDenied') : undefined}
         onClick={onLocate}
       >
-        ◎
+        {t('map.locateShort')}
       </button>
     </div>
   );

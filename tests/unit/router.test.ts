@@ -11,9 +11,16 @@ describe('router', () => {
     expect(parseRoute('#')).toEqual({ kind: 'map' });
     expect(parseRoute('#/')).toEqual({ kind: 'map' });
   });
+  it('parses browse, regions, planner and a region page', () => {
+    expect(parseRoute('#/browse')).toEqual({ kind: 'browse' });
+    expect(parseRoute('#/regions')).toEqual({ kind: 'regions' });
+    expect(parseRoute('#/planner')).toEqual({ kind: 'planner' });
+    expect(parseRoute('#/region/West%20Bengal')).toEqual({ kind: 'region', id: 'West Bengal' });
+  });
   it('round-trips through routeHash', () => {
     expect(routeHash({ kind: 'temple', id: 'kamakhya' })).toBe('#/kamakhya');
     expect(routeHash({ kind: 'map' })).toBe('#/');
+    expect(routeHash({ kind: 'region', id: 'West Bengal' })).toBe('#/region/West%20Bengal');
     expect(parseRoute(routeHash({ kind: 'temple', id: 'kamakhya' }))).toEqual({ kind: 'temple', id: 'kamakhya' });
   });
   it('survives a malformed escape', () => {

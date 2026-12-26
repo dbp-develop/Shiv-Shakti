@@ -129,15 +129,16 @@ describe('temple pins in the controller', () => {
     expect(onRiver).toHaveBeenCalledWith('ganga');
   });
 
-  it('select flies to zoom 11 at pitch 60, and jumps when reduced motion is on', async () => {
+  it('starts flat, and select flies to zoom 11 at pitch 0 unless 3D is on', async () => {
     const a = await setup(false);
+    expect(MapCtor).toHaveBeenCalledWith(expect.objectContaining({ pitch: 0 }));
     a.c.setTemples([temple]);
     a.c.select('kedarnath');
-    expect(a.fake.flyTo).toHaveBeenCalledWith({ center: [79.0669, 30.7352], zoom: 11, pitch: 60 });
+    expect(a.fake.flyTo).toHaveBeenCalledWith({ center: [79.0669, 30.7352], zoom: 11, pitch: 0 });
     const b = await setup(true);
     b.c.setTemples([temple]);
     b.c.select('kedarnath');
-    expect(b.fake.jumpTo).toHaveBeenCalledWith({ center: [79.0669, 30.7352], zoom: 11, pitch: 60 });
+    expect(b.fake.jumpTo).toHaveBeenCalledWith({ center: [79.0669, 30.7352], zoom: 11, pitch: 0 });
     expect(b.fake.flyTo).not.toHaveBeenCalled();
   });
 
@@ -145,7 +146,7 @@ describe('temple pins in the controller', () => {
     const { c, fake } = await setup();
     c.setTemples([]);
     c.select('kedarnath', { at: { lat: 30.7352, lng: 79.0669 } });
-    expect(fake.flyTo).toHaveBeenCalledWith({ center: [79.0669, 30.7352], zoom: 11, pitch: 60 });
+    expect(fake.flyTo).toHaveBeenCalledWith({ center: [79.0669, 30.7352], zoom: 11, pitch: 0 });
   });
 
   it('select passes the sheet padding so the temple centres in the visible part of the map', async () => {
@@ -153,9 +154,9 @@ describe('temple pins in the controller', () => {
     c.setTemples([temple]);
     const padding = { top: 0, right: 0, bottom: 280, left: 0 };
     c.select('kedarnath', { padding });
-    expect(fake.flyTo).toHaveBeenLastCalledWith({ center: [79.0669, 30.7352], zoom: 11, pitch: 60, padding });
+    expect(fake.flyTo).toHaveBeenLastCalledWith({ center: [79.0669, 30.7352], zoom: 11, pitch: 0, padding });
     c.select('kedarnath', { padding, animate: false });
-    expect(fake.jumpTo).toHaveBeenLastCalledWith({ center: [79.0669, 30.7352], zoom: 11, pitch: 60, padding });
+    expect(fake.jumpTo).toHaveBeenLastCalledWith({ center: [79.0669, 30.7352], zoom: 11, pitch: 0, padding });
   });
 
   it('select folds the open credits on a narrow map so they do not cover the temple, but not on a wide one', async () => {
@@ -175,6 +176,7 @@ describe('temple pins in the controller', () => {
   it('select re-aims at the temple once the terrain tiles are in (3D only), unless the map was moved', async () => {
     const { c, fake } = await setup();
     c.setTemples([temple]);
+    c.set3D(true);
     c.select('kedarnath');
     expect(fake.once).toHaveBeenCalledWith('idle', expect.any(Function));
     fake.idle();
@@ -196,10 +198,9 @@ describe('temple pins in the controller', () => {
     expect(fake.once).not.toHaveBeenCalled();
   });
 
-  it('select uses pitch 0 once 3D is turned off, and 60 when back on', async () => {
+  it('select uses pitch 0 by default, and 60 after 3D is turned on', async () => {
     const { c, fake } = await setup();
     c.setTemples([temple]);
-    c.set3D(false);
     c.select('kedarnath');
     expect(fake.flyTo).toHaveBeenLastCalledWith({ center: [79.0669, 30.7352], zoom: 11, pitch: 0 });
     c.set3D(true);
